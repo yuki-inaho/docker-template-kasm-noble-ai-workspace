@@ -34,10 +34,10 @@ const fs = require('node:fs');
       await page.screenshot({ path: '/tmp/kasm-viewer-' + viewer + '.png' });
       console.log('PASS: viewer ' + (viewer + 1) + ' authenticated, WebSocket opened and desktop pixels received');
     }
-    // Exercise browser-to-X11 keyboard input in an isolated terminal.
+    // Check ASCII delivery through the browser without composing it in Mozc.
     const inputFile = '/tmp/kasm-keyboard-input';
     try { fs.unlinkSync(inputFile); } catch (err) { if (err.code !== 'ENOENT') throw err; }
-    const terminal = spawn('xterm', ['-geometry', '80x20+20+20', '-e', 'bash', '-c', `cat > ${inputFile}`], {
+    const terminal = spawn('xterm', ['-xrm', 'XTerm*openIm: false', '-geometry', '80x20+20+20', '-e', 'bash', '-c', `cat > ${inputFile}`], {
       env: { ...process.env, DISPLAY: ':1' }, stdio: 'ignore',
     });
     try {
