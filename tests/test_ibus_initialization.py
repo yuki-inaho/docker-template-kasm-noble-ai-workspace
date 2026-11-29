@@ -6,6 +6,7 @@ import tempfile
 import unittest
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts/initialize-ibus-engine.sh"
+HOME_REPAIR = SCRIPT.with_name("home-repair.sh")
 
 
 class IbusInitializationTest(unittest.TestCase):
@@ -42,6 +43,36 @@ class IbusInitializationTest(unittest.TestCase):
         (self.home / ".kasm-ibus-initialize").symlink_to(self.home / "engine")
         self.assertEqual(self.run_init().returncode, 0)
         self.assertEqual((self.home / "engine").read_text().strip(), "xkb:jp::jpn")
+
+    def repair_home(self):
+        profile = self.home / "default-profile"
+        profile.mkdir(exist_ok=True)
+        (profile / ".profile").touch()
+        command = 'source "$1"; home_repair_run_sudo() { "$@"; }; configure_home_profile'
+        subprocess.run(
+            ["bash", "-c", command, "test", str(HOME_REPAIR)],
+            env=dict(os.environ, HOME=str(self.home), DEFAULT_PROFILE_HOME=str(profile)),
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+
+    def test_home_repair_enables_hiragana_only_on_fresh_home(self):
+        config = self.home / ".config/mozc/ibus_config.textproto"
+        self.repair_home()
+        self.assertIn("active_on_launch: True", config.read_text())
+        self.assertTrue((self.home / ".kasm-ibus-initialize").is_file())
+        config.write_text("active_on_launch: False\n")
+        self.repair_home()
+        self.assertEqual(config.read_text(), "active_on_launch: False\n")
+
+    def test_home_repair_preserves_legacy_mozc_config(self):
+        config = self.home / ".mozc/ibus_config.textproto"
+        config.parent.mkdir()
+        config.write_text("active_on_launch: False\n")
+        self.repair_home()
+        self.assertEqual(config.read_text(), "active_on_launch: False\n")
+        self.assertFalse((self.home / ".kasm-ibus-initialize").exists())
 
 
 if __name__ == "__main__":

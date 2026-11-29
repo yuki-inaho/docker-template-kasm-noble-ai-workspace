@@ -51,10 +51,26 @@ configure_home_profile() {
      [[ ! -e "${ime_done}" ]] && [[ ! -L "${ime_done}" ]] && \
      [[ ! -e "${HOME}/.config/dconf" ]] && [[ ! -L "${HOME}/.config/dconf" ]] && \
      [[ ! -e "${HOME}/.config/ibus" ]] && [[ ! -L "${HOME}/.config/ibus" ]] && \
-     [[ ! -e "${HOME}/.config/mozc" ]] && [[ ! -L "${HOME}/.config/mozc" ]]; then
-    home_repair_run_sudo touch "${ime_pending}" && \
-      home_repair_run_sudo chown "${user_id}:${user_group}" "${ime_pending}" || \
-      home_repair_log "Could not schedule initial Mozc selection"
+     [[ ! -e "${HOME}/.config/mozc" ]] && [[ ! -L "${HOME}/.config/mozc" ]] && \
+     [[ ! -e "${HOME}/.mozc" ]] && [[ ! -L "${HOME}/.mozc" ]]; then
+    if home_repair_run_sudo install -d -m 0700 -o "${user_id}" -g "${user_group}" "${HOME}/.config/mozc" && \
+       home_repair_run_sudo install -m 0600 -o "${user_id}" -g "${user_group}" \
+         /dev/stdin "${HOME}/.config/mozc/ibus_config.textproto" <<'MOZC'
+engines {
+  name: "mozc-jp"
+  longname: "Mozc"
+  layout: "default"
+  rank: 80
+}
+active_on_launch: True
+MOZC
+    then
+      home_repair_run_sudo touch "${ime_pending}" && \
+        home_repair_run_sudo chown "${user_id}:${user_group}" "${ime_pending}" || \
+        home_repair_log "Could not schedule initial Mozc selection"
+    else
+      home_repair_log "Could not seed the initial Mozc configuration"
+    fi
   fi
 
   # The home directory itself must stay writable by the user even when another

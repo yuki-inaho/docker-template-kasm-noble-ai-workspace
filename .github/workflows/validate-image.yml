@@ -81,7 +81,6 @@ jobs:
 
       - name: Test fresh-home input initialization
         run: |
-          python3 -m unittest discover -s tests -p 'test_xfce_home_repair.py' -v
           python3 -m unittest discover -s tests -p 'test_ibus_initialization.py' -v
 
       - name: Test tool update failure handling

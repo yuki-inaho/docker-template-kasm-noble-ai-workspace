@@ -8,6 +8,7 @@ fi
 
 ibus_profile_dir="/etc/dconf/profile"
 ibus_profile="${ibus_profile_dir}/ibus"
+user_profile="${ibus_profile_dir}/user"
 ibus_db_dir="/etc/dconf/db/ibus.d"
 ibus_lock_dir="${ibus_db_dir}/locks"
 
@@ -24,6 +25,14 @@ if ! grep -Fqx 'user-db:user' "${ibus_profile}" || \
    ! grep -Fqx 'system-db:ibus' "${ibus_profile}"; then
   echo "Unexpected IBus dconf profile: ${ibus_profile}" >&2
   exit 1
+fi
+
+# XFCE can launch ibus-daemon without DCONF_PROFILE. Let that process load
+# the same hotkeys while preserving any other databases in the default profile.
+if [[ ! -f "${user_profile}" ]]; then
+  printf '%s\n' 'user-db:user' 'system-db:ibus' > "${user_profile}"
+elif ! grep -Fqx 'system-db:ibus' "${user_profile}"; then
+  printf '\n%s\n' 'system-db:ibus' >> "${user_profile}"
 fi
 
 cat > "${ibus_db_dir}/90-kasm-hotkeys" <<'SETTINGS'
