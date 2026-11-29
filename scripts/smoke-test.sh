@@ -84,6 +84,7 @@ check_ibus_hotkeys() {
 check_japanese_keyboard_profile() {
   local xsessionrc="${HOME}/.xsessionrc"
   local autostart="${HOME}/.config/autostart/japanese-keyboard.desktop"
+  local profile preload_engines config_dir
 
   if grep -Fq 'setxkbmap -model pc105 -layout jp' "${xsessionrc}" 2>/dev/null; then
     pass "X session config selects the JIS 106/109 keyboard layout"
@@ -97,11 +98,19 @@ check_japanese_keyboard_profile() {
     fail "JIS keyboard autostart is missing from ${autostart}"
   fi
 
-  if grep -Fq 'xkb:jp::jpn' /dockerstartup/runtime-init.sh && \
-     ! grep -Fq 'xkb:us::eng' /dockerstartup/runtime-init.sh; then
-    pass "IBus direct input keeps the Japanese XKB layout"
+  if config_dir="$(mktemp -d)"; then
+    for profile in user ibus; do
+      preload_engines="$(XDG_CONFIG_HOME="${config_dir}" DCONF_PROFILE="${profile}" \
+        gsettings get org.freedesktop.ibus.general preload-engines 2>/dev/null || true)"
+      if [[ "${preload_engines}" == "['xkb:jp::jpn', 'mozc-jp']" ]]; then
+        pass "IBus ${profile} profile preloads Japanese XKB and Mozc"
+      else
+        fail "unexpected IBus ${profile} preload-engines: ${preload_engines:-<empty>}"
+      fi
+    done
+    rmdir "${config_dir}"
   else
-    fail "IBus direct input is not configured for the Japanese XKB layout"
+    fail "could not isolate IBus defaults from the user configuration"
   fi
 
   if grep -Eq '^[[:space:]]*raw_keyboard:[[:space:]]*false[[:space:]]*$' \
