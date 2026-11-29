@@ -77,15 +77,6 @@ configure_japanese_input() {
     setxkbmap -model pc105 -layout jp || true
   fi
 
-  if command -v gsettings >/dev/null 2>&1; then
-    # IBus on/off shortcuts are configured and locked in the system dconf
-    # database so persistent user settings cannot restore conflicting grabs.
-    gsettings set org.freedesktop.ibus.general preload-engines \
-      "['xkb:jp::jpn', 'mozc-jp']" || true
-    gsettings set org.freedesktop.ibus.general engines-order \
-      "['mozc-jp', 'xkb:jp::jpn']" || true
-  fi
-
   if command -v ibus-daemon >/dev/null 2>&1 && \
      ! pgrep -u "$(id -u)" -x ibus-daemon >/dev/null 2>&1; then
     ibus-daemon -drx >/tmp/ibus-daemon.log 2>&1 &

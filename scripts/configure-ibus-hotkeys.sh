@@ -38,6 +38,8 @@ fi
 cat > "${ibus_db_dir}/90-kasm-hotkeys" <<'SETTINGS'
 [desktop/ibus/general]
 enable-by-default=true
+preload-engines=['xkb:jp::jpn', 'mozc-jp']
+engines-order=['mozc-jp', 'xkb:jp::jpn']
 
 [desktop/ibus/general/hotkey]
 trigger=['Control+space', 'Zenkaku_Hankaku']

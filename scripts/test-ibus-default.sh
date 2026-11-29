@@ -11,6 +11,8 @@ for profile in user ibus; do
     schema=org.freedesktop.ibus.general
     test "$(gsettings get "$schema" enable-by-default)" = true
     test "$(gsettings writable "$schema" enable-by-default)" = true
+    test "$(gsettings writable "$schema" preload-engines)" = true
+    gsettings get "$schema" preload-engines | grep -Fq mozc-jp
     gsettings get "$schema.hotkey" triggers | grep -Fq Zenkaku_Hankaku
     gsettings set "$schema" enable-by-default false
     test "$(gsettings get "$schema" enable-by-default)" = false
